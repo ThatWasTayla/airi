@@ -20,6 +20,7 @@ import { toXml } from 'xast-util-to-xml'
 import { x } from 'xastscript'
 
 import { injectKeyPiniaSynced } from '../../libs/pinia/synced-context'
+import { OPENAI_COMPATIBLE_SPEECH_PROVIDER_ID } from '../../libs/providers/custom-speech'
 import { getDefinedProvider } from '../../libs/providers/providers'
 import { OFFICIAL_SPEECH_PROVIDER_ID, OFFICIAL_SPEECH_STREAMING_PROVIDER_ID, pickOfficialSpeechVoice, picksSpeechVoiceAutomatically } from '../../libs/providers/providers/official'
 import { streamSpeech } from '../../libs/speech/streaming-pipeline'
@@ -126,6 +127,7 @@ export function toSpeechRequestOptions(config: Record<string, unknown>): {
     apiKey: _apiKey,
     baseUrl: _baseUrl,
     baseURL: _baseURL,
+    displayName: _displayName,
     extraBody,
     model: _model,
     voice: _voice,
@@ -263,6 +265,11 @@ export const useSpeechStore = defineStore('speech', () => {
       || (model.description && model.description.toLowerCase().includes(query)),
     )
   })
+
+  /** Whether a provider is a custom one: the built-in OpenAI-compatible provider, or one that the user added. */
+  function isOpenAICompatible(providerId: string) {
+    return providersStore.findProviderDefinition(providerId)?.id === OPENAI_COMPATIBLE_SPEECH_PROVIDER_ID
+  }
 
   const supportsSSML = computed(() => {
     // Currently only ElevenLabs and some other providers support SSML
@@ -686,7 +693,7 @@ export const useSpeechStore = defineStore('speech', () => {
       && voiceCatalogIdentities.value[activeSpeechProvider.value]?.model === activeSpeechModel.value
       && voices[activeSpeechProvider.value]?.length === 0
     let nextVoice: VoiceInfo | undefined
-    if (activeSpeechProvider.value === 'openai-compatible-audio-speech' || customOpenRouterVoice) {
+    if (isOpenAICompatible(activeSpeechProvider.value) || customOpenRouterVoice) {
       nextVoice = {
         id: voiceId,
         name: voiceId,
@@ -764,7 +771,7 @@ export const useSpeechStore = defineStore('speech', () => {
     const voice = selectedVoice ? structuredClone(toRaw(selectedVoice)) : undefined
     const { model, voiceId, streaming, streamingModel } = resolveSpeechSelection(selection, config, () => providersStore.getDefaultModelForProvider(providerId))
     const useSSML = ssmlEnabled.value
-    const streamPcm = providerId === 'openai-compatible-audio-speech' && config.streamPcm === true
+    const streamPcm = isOpenAICompatible(providerId) && config.streamPcm === true
     let pcmRejected = false
     const canUseSSML = ['elevenlabs', 'microsoft-speech', 'azure-speech'].includes(providerId) || (providerId === 'alibaba-cloud-model-studio' && model === 'cosyvoice-v2')
     const pitchValue = pitch.value
@@ -919,7 +926,7 @@ export const useSpeechStore = defineStore('speech', () => {
     let hasVoice = !!activeSpeechVoiceId.value
 
     // For OpenAI Compatible providers, check provider config as fallback
-    if (activeSpeechProvider.value === 'openai-compatible-audio-speech') {
+    if (isOpenAICompatible(activeSpeechProvider.value)) {
       const providerConfig = providerStore.getProviderConfig(activeSpeechProvider.value)
       hasModel ||= !!providerConfig?.model
       hasVoice ||= !!providerConfig?.voice
@@ -975,6 +982,7 @@ export const useSpeechStore = defineStore('speech', () => {
     // Computed
     availableSpeechProvidersMetadata,
     supportsSSML,
+    isOpenAICompatible,
     supportsModelListing,
     providerModels,
     isLoadingActiveProviderModels,

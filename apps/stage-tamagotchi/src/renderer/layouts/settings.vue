@@ -41,7 +41,7 @@ const providerTitle = computed(() => {
   if (!providerId)
     return undefined
 
-  return providersStore.findProviderDefinition(providerId)?.nameLocalize({ t })
+  return providersStore.providerNameOf(providerId)
 })
 
 // const activeSettingsTutorial = ref('default')

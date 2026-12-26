@@ -2,13 +2,16 @@
 import type { ProviderDeployment, ProviderPricing } from '@proj-airi/stage-ui/libs/providers/attributes'
 import type { Ref } from 'vue'
 
+import { errorMessageFrom } from '@moeru/std'
 import { isCustomProvidersDisabled } from '@proj-airi/stage-shared'
 import { IconStatusItem, RippleGrid } from '@proj-airi/stage-ui/components'
+import { useCustomSpeechProviders } from '@proj-airi/stage-ui/composables/use-custom-speech-providers'
 import { useRippleGridState } from '@proj-airi/stage-ui/composables/use-ripple-grid-state'
 import { providerSettingsRouteOf } from '@proj-airi/stage-ui/libs/providers/metadata'
 import { useArtistryStore } from '@proj-airi/stage-ui/stores/modules/artistry'
 import { useProviderConfigStore } from '@proj-airi/stage-ui/stores/providers/config'
 import { useProviderStore } from '@proj-airi/stage-ui/stores/providers/provider'
+import { Alert, Button } from '@proj-airi/ui'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -175,6 +178,25 @@ function setActiveTab(id: string) {
   filterPricing.value = 'all'
   filterDeployment.value = 'all'
   router.replace({ hash: `#${id}` }).catch(() => {})
+}
+
+const customSpeechProviders = useCustomSpeechProviders()
+const addingSpeechProvider = ref(false)
+const addSpeechProviderError = ref('')
+
+async function addSpeechProvider() {
+  addingSpeechProvider.value = true
+  addSpeechProviderError.value = ''
+  try {
+    const id = await customSpeechProviders.add()
+    await router.push(providerSettingsRouteOf({ category: 'speech', id }))
+  }
+  catch (error) {
+    addSpeechProviderError.value = errorMessageFrom(error) ?? 'Unknown error'
+  }
+  finally {
+    addingSpeechProvider.value = false
+  }
 }
 
 const providerBlocks = computed(() => {
@@ -350,6 +372,15 @@ const providerBlocks = computed(() => {
           </button>
         </div>
       </div>
+    </div>
+
+    <div v-if="activeTabId === 'speech' && !isCustomProvidersDisabled()" :class="['flex flex-col items-start gap-2']">
+      <Button icon="i-solar:add-circle-bold-duotone" size="sm" :loading="addingSpeechProvider" @click="addSpeechProvider">
+        {{ t('settings.pages.providers.custom-speech.add') }}
+      </Button>
+      <Alert v-if="addSpeechProviderError" tone="danger">
+        {{ addSpeechProviderError }}
+      </Alert>
     </div>
 
     <RippleGrid

@@ -79,7 +79,7 @@ const providerTitle = computed(() => {
   if (!providerId)
     return undefined
 
-  return providersStore.findProviderDefinition(providerId)?.nameLocalize({ t })
+  return providersStore.providerNameOf(providerId)
 })
 
 /** The edit page of a recipe shows the name of the recipe as its title. */

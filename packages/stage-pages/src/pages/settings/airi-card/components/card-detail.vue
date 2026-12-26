@@ -12,6 +12,7 @@ import { useAuthStore } from '@proj-airi/stage-ui/stores/auth'
 import { useBackgroundStore } from '@proj-airi/stage-ui/stores/background'
 import { useDisplayModelsStore } from '@proj-airi/stage-ui/stores/display-models'
 import { useAiriCardStore } from '@proj-airi/stage-ui/stores/modules/airi-card'
+import { useProviderStore } from '@proj-airi/stage-ui/stores/providers/provider'
 import { Button, GhostButton, IconButton, Select } from '@proj-airi/ui'
 import { storeToRefs } from 'pinia'
 import { computed, nextTick, onMounted, shallowRef, toRaw, watch } from 'vue'
@@ -164,6 +165,8 @@ function getModuleDisplayValue(value: string | undefined): string {
   return value || getDefaultPlaceholder()
 }
 
+const providersStore = useProviderStore()
+
 const moduleRows = computed(() => {
   const modules = selectedCard.value?.extensions.airi.modules
   return [
@@ -171,7 +174,7 @@ const moduleRows = computed(() => {
     { icon: 'i-lucide:ghost', label: t('settings.pages.card.consciousness.model'), value: getModuleDisplayValue(modules?.consciousness.model) },
     { icon: 'i-lucide:eye', label: t('settings.pages.card.vision.provider'), value: getModuleDisplayValue(modules?.vision.provider) },
     { icon: 'i-lucide:scan-eye', label: t('settings.pages.card.vision.model'), value: getModuleDisplayValue(modules?.vision.model) },
-    { icon: 'i-lucide:radio', label: t('settings.pages.card.speech.provider'), value: getModuleDisplayValue(modules?.speech.provider) },
+    { icon: 'i-lucide:radio', label: t('settings.pages.card.speech.provider'), value: getModuleDisplayValue(modules?.speech.provider && (providersStore.providerNameOf(modules.speech.provider) ?? modules.speech.provider)) },
     { icon: 'i-lucide:mic', label: t('settings.pages.card.speech.model'), value: getModuleDisplayValue(modules?.speech.model) },
     { icon: 'i-lucide:music', label: t('settings.pages.card.speech.voice'), value: getModuleDisplayValue(modules?.speech.voice_id) },
     { icon: 'i-solar:user-rounded-linear', label: t('settings.pages.card.body-model'), value: displayModel.value?.name || getDefaultPlaceholder() },

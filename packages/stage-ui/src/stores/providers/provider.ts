@@ -24,6 +24,7 @@ import {
   listProviders as listDefinedProviders,
   validateProvider as runProviderValidation,
 } from '../../libs/providers'
+import { providerDisplayNameOf } from '../../libs/providers/custom-speech'
 import { selectProviderMetadata, selectProvidersMetadata } from '../../libs/providers/metadata'
 import { getSchemaDefault } from '../../libs/zod'
 import { useAuthStore } from '../auth'
@@ -247,6 +248,12 @@ export const useProviderStore = defineStore('provider', () => {
     if (!providerId)
       return undefined
     return providerDefinitions[getProviderDefinitionId(providerId)]
+  }
+
+  /** The name that the user gave the provider, or else the name of its type. */
+  function providerNameOf(providerId: string) {
+    return providerDisplayNameOf(providerConfigStore.providers[providerId]?.config)
+      ?? findProviderDefinition(providerId)?.nameLocalize({ t })
   }
 
   function getProviderDefinition(providerId: string) {
@@ -590,9 +597,12 @@ export const useProviderStore = defineStore('provider', () => {
   // Update configuration status for listed providers only.
   async function updateConfigurationStatus() {
     await waitForProviderMetadata()
-    await Promise.all(Object.entries(providerMetadata.value)
-      .filter(([providerId]) => shouldListProvider(providerId) || providerId === 'browser-web-speech-api')
-      .map(async ([providerId]) => {
+    // A provider that the user added has an id of its own, which the metadata of the definitions does not hold.
+    const providerIds = new Set([...Object.keys(providerMetadata.value), ...Object.keys(providerConfigStore.providers)])
+    await Promise.all([...providerIds]
+      .filter(providerId => findProviderDefinition(providerId))
+      .filter(providerId => shouldListProvider(providerId) || providerId === 'browser-web-speech-api')
+      .map(async (providerId) => {
         try {
           initializeProviderRuntimeState(providerId)
           // The check records the status itself. An unfinished config stays unconfigured, not invalid.
@@ -1010,7 +1020,7 @@ export const useProviderStore = defineStore('provider', () => {
     return {
       ...metadata,
       id: providerId,
-      localizedName: translateMetadata(t, metadata.nameKey, metadata.name),
+      localizedName: providerDisplayNameOf(configuredProvider?.config) ?? translateMetadata(t, metadata.nameKey, metadata.name),
       localizedDescription: translateMetadata(t, metadata.descriptionKey, metadata.description),
       configured: configuredProvider?.status === 'configured',
     }
@@ -1272,6 +1282,7 @@ export const useProviderStore = defineStore('provider', () => {
     providerAvailabilityOverrides,
     getProviderDefinition,
     findProviderDefinition,
+    providerNameOf,
     getDefaultProviderConfig,
     validateProviderConfig,
     validateProviderSettings,

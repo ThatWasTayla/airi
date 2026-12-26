@@ -303,7 +303,9 @@ export const useProviderConfigStore = defineStore('provider-config', () => {
   }
 
   function ensureProvider(providerId: string, definitionId: string, config: Record<string, unknown> = {}) {
-    const current = providers.value[providerId]
+    // The settings page and its form initialize the same provider at the same time, so the second call lands here.
+    // The caller receives a structured clone, which rejects a reactive proxy.
+    const current = getRawProvider(providerId)
     if (current)
       return current
 
