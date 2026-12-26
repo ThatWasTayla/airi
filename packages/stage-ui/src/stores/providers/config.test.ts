@@ -139,6 +139,20 @@ describe('provider config store', () => {
     vi.useRealTimers()
   })
 
+  // ROOT CAUSE:
+  //
+  // A settings page and its form initialize a new provider at the same time. The second `ensureProvider` call
+  // returned the reactive proxy of the stored record. The synced action clones its result, so it threw a
+  // DataCloneError, and the page showed "Something went wrong" the first time that it opened.
+  //
+  // We fixed this by returning the raw record.
+  it('returns a cloneable record when the provider already exists', () => {
+    const store = installStore()
+    store.ensureProvider('openai', 'openai', { apiKey: 'key' })
+
+    expect(structuredClone(store.ensureProvider('openai', 'openai')).config).toEqual({ apiKey: 'key' })
+  })
+
   it('sends no request while the settings sync is off on this device', async () => {
     const store = installStore()
     useSyncPreferencesStore().setEnabled('settings', false)

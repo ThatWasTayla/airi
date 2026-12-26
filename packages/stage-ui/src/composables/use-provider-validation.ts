@@ -41,7 +41,9 @@ export function useProviderValidation(providerId: string) {
   const { configs: providers } = storeToRefs(providerStore) as { configs: RemovableRef<Record<string, any>> }
 
   const providerMetadata = computedAsync(async () => {
-    const definition = providersStore.getProviderDefinition(providerId)
+    const definition = providersStore.findProviderDefinition(providerId)
+    if (!definition)
+      return undefined
     return await selectProviderMetadata(definition, t, {
       id: providerId,
       configured: providerStore.getProvider(providerId)?.status === 'configured',
@@ -95,7 +97,8 @@ export function useProviderValidation(providerId: string) {
 
   function providerConnectionTestAnalyticsBase() {
     return {
-      provider_id: providerId,
+      // A provider that the user added has a random id. Analytics receive its type.
+      provider_id: providerStore.providers[providerId]?.definitionId ?? providerId,
       provider_mode: providerModeForAnalytics(providerId),
     }
   }
@@ -206,8 +209,9 @@ export function useProviderValidation(providerId: string) {
   }
 
   async function shouldValidateConfiguration() {
-    const definition = providersStore.getProviderDefinition(providerId)
-    return await definition.validationRequiredWhen?.(credentials.value) ?? false
+    // The provider can be deleted while its page is open. Then nothing is left to check.
+    const definition = providersStore.findProviderDefinition(providerId)
+    return await definition?.validationRequiredWhen?.(credentials.value) ?? false
   }
 
   const debouncedValidateConfiguration = useDebounceFn(async () => {

@@ -2412,6 +2412,12 @@ pages:
       synced: Synced
       pending: Waiting to upload
       not-uploaded: Not uploaded. Complete this provider on this device.
+    custom-speech:
+      add: Add custom speech provider
+      cancel: Cancel
+      not-found: This provider no longer exists.
+      remove: Remove provider
+      remove-confirm: Remove and delete its settings
     filters:
       pricing: Pricing
       deployment: Deployment
@@ -2891,6 +2897,9 @@ pages:
         description: OpenAI Compatible
         fields:
           field:
+            display-name:
+              description: The name that AIRI shows for this provider
+              label: Name
             stream-pcm:
               description: Speech starts to play as the audio arrives. The server must send pcm audio as 24 kHz, 16-bit mono samples.
               label: Stream PCM audio

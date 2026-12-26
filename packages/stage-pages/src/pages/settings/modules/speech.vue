@@ -11,6 +11,7 @@ import {
   VoiceCardManySelect,
 } from '@proj-airi/stage-ui/components'
 import { useAnalytics } from '@proj-airi/stage-ui/composables'
+import { OPENAI_COMPATIBLE_SPEECH_DEFAULTS } from '@proj-airi/stage-ui/libs/providers/custom-speech'
 import { OFFICIAL_SPEECH_PROVIDER_ID, OFFICIAL_SPEECH_STREAMING_PROVIDER_ID, OFFICIAL_VOICE_PACK_MODEL_ID } from '@proj-airi/stage-ui/libs/providers/providers/official'
 import { useAiriCardStore } from '@proj-airi/stage-ui/stores'
 import { toSpeechRequestOptions, useSpeechStore } from '@proj-airi/stage-ui/stores/modules/speech'
@@ -123,6 +124,8 @@ const displayedSpeechSource = computed({
     })
   },
 })
+
+const isOpenAICompatibleSource = computed(() => speechStore.isOpenAICompatible(activeSpeechProvider.value))
 
 const isOfficialSpeechSourceSelected = computed(() => displayedSpeechSource.value === OFFICIAL_SPEECH_PROVIDER_ID)
 
@@ -242,6 +245,11 @@ function currentTtsModelId() {
   return activeSpeechModel.value || 'unknown'
 }
 
+/** The provider type. A provider that the user added has a random id, which analytics must not receive. */
+function analyticsProviderIdOf(providerId: string) {
+  return providerStore.providers[providerId]?.definitionId || providerId
+}
+
 /**
  * Checks whether the selected provider is one of AIRI's official TTS providers.
  */
@@ -309,7 +317,7 @@ function selectSpeechVoice(voiceId: string | undefined) {
     return
 
   trackVoiceSelected({
-    tts_provider_id: activeSpeechProvider.value || 'unknown',
+    tts_provider_id: analyticsProviderIdOf(activeSpeechProvider.value) || 'unknown',
     tts_model_id: currentTtsModelId(),
     ...voiceAnalyticsPayload(voiceId),
     source: 'settings',
@@ -323,11 +331,10 @@ async function selectSpeechSource(sourceId: string) {
     errorMessage.value = ''
     return
   }
-  const providerId = providerStore.providers[sourceId]?.definitionId || sourceId
   // Use this command's receipt: another selection can reach the store before
   // this caller resumes, but must not relabel this analytics event.
   trackTtsProviderSelected({
-    tts_provider_id: providerId,
+    tts_provider_id: analyticsProviderIdOf(sourceId),
     tts_model_id: selection.model || 'unknown',
     source: 'settings',
   })
@@ -348,15 +355,15 @@ async function selectSpeechModel(modelOptionId: string) {
 
 /** Applies provider defaults in the leader without a follower state proposal. */
 async function syncOpenAICompatibleSettings() {
-  if (!speechStore.enabled || activeSpeechProvider.value !== 'openai-compatible-audio-speech')
+  if (!speechStore.enabled || !isOpenAICompatibleSource.value)
     return
 
   const providerConfig = providerStore.getProviderConfig(activeSpeechProvider.value)
   // Empty provider fields select the same OpenAI defaults as the provider form.
   await speechStore.selectProviderModel(
     activeSpeechProvider.value,
-    providerConfig?.model as string || 'tts-1',
-    providerConfig?.voice as string || 'alloy',
+    providerConfig?.model as string || OPENAI_COMPATIBLE_SPEECH_DEFAULTS.model,
+    providerConfig?.voice as string || OPENAI_COMPATIBLE_SPEECH_DEFAULTS.voice,
   )
 }
 
@@ -418,7 +425,7 @@ async function generateTestSpeech() {
   let model = activeSpeechModel.value
   let voice = activeSpeechVoice.value
 
-  if (activeSpeechProvider.value === 'openai-compatible-audio-speech') {
+  if (isOpenAICompatibleSource.value) {
     if (!model && providerConfig?.model) {
       model = providerConfig.model as string
     }
@@ -497,7 +504,7 @@ async function generateTestSpeech() {
         void audioPlayer.value.play()
           .then(() => {
             trackVoicePreviewPlayed({
-              tts_provider_id: previewProvider,
+              tts_provider_id: analyticsProviderIdOf(previewProvider),
               tts_model_id: previewModel,
               ...previewAnalytics,
               source: 'manual_preview',
@@ -749,7 +756,7 @@ async function handleDeleteProvider(providerId: string) {
           </div>
 
           <!-- Manual input for OpenAI Compatible -->
-          <div v-if="activeSpeechProvider === 'openai-compatible-audio-speech'">
+          <div v-if="isOpenAICompatibleSource">
             <FieldInput
               :model-value="activeSpeechModel || ''"
               :label="t('settings.pages.modules.consciousness.sections.section.provider-model-selection.title')"
@@ -921,7 +928,7 @@ async function handleDeleteProvider(providerId: string) {
           <!-- Error state -->
           <!-- Voice selection with RadioCardManySelect (skip for OpenAI Compatible) -->
           <div
-            v-else-if="activeSpeechProvider !== 'openai-compatible-audio-speech' && displayedVoiceOptions.length > 0"
+            v-else-if="!isOpenAICompatibleSource && displayedVoiceOptions.length > 0"
             class="space-y-6"
           >
             <VoiceCardManySelect
@@ -985,7 +992,7 @@ async function handleDeleteProvider(providerId: string) {
 
           <!-- Manual voice input when no voices are available or for OpenAI Compatible -->
           <div
-            v-if="activeSpeechProvider === 'openai-compatible-audio-speech' || !availableVoices[activeSpeechProvider] || availableVoices[activeSpeechProvider].length === 0"
+            v-if="isOpenAICompatibleSource || !availableVoices[activeSpeechProvider] || availableVoices[activeSpeechProvider].length === 0"
             class="mt-2 space-y-6"
           >
             <FieldInput

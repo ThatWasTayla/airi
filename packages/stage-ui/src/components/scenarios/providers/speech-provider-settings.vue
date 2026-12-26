@@ -52,7 +52,10 @@ const speechStore = useSpeechStore()
 const { configs: providers } = storeToRefs(providerStore)
 
 const providerMetadata = computedAsync(async () => {
-  const definition = providersStore.getProviderDefinition(props.providerId)
+  // A deleted provider has no definition while its page closes.
+  const definition = providersStore.findProviderDefinition(props.providerId)
+  if (!definition)
+    return undefined
   return await selectProviderMetadata(definition, t, { id: props.providerId })
 }, undefined)
 

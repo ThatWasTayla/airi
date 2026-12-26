@@ -399,11 +399,6 @@
       "count": 3
     }
   },
-  "packages/stage-pages/src/pages/settings/providers/speech/openai-compatible-audio-speech.vue": {
-    "ts/no-explicit-any": {
-      "count": 4
-    }
-  },
   "packages/stage-pages/src/pages/settings/providers/speech/volcengine.vue": {
     "ts/no-explicit-any": {
       "count": 2
